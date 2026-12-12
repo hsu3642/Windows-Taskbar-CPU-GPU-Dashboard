@@ -4,7 +4,7 @@
 
 ![任务栏实拍，CPU 温度为 55°C，GPU 温度为 72°C](docs/taskbar.png)
 
-**[下载 Windows x64 便携版](https://github.com/hsu3642/Windows-Taskbar-CPU-GPU-Dashboard/releases/latest/download/TaskbarTemps-Portable-x64.zip)**　·　[版本记录和文件校验](https://github.com/hsu3642/Windows-Taskbar-CPU-GPU-Dashboard/releases)　·　[详细使用说明](使用说明.txt)
+**[下载 Windows x64 便携版](https://github.com/hsu3642/Windows-Taskbar-CPU-GPU-Dashboard/raw/refs/heads/main/downloads/TaskbarTemps-Portable-x64.zip)**　·　[SHA-256 校验值](downloads/SHA256SUMS.txt)　·　[详细使用说明](使用说明.txt)
 
 ## 三种读数，两种样式
 
