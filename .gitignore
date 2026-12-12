@@ -1,0 +1,25 @@
+# Local builds and test output
+/build/
+/release/
+/results/
+*.exe
+*.pdb
+/src/meter.ico
+*.lnk
+*.zip
+*.log
+
+# Runtime data
+CoreTemp/
+display-mode.txt
+自检结果/
+work/
+*.ini
+
+# Local development
+.vs/
+.vscode/
+bin/
+obj/
+Thumbs.db
+Desktop.ini
