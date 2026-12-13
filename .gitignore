@@ -12,6 +12,8 @@
 # Runtime data
 CoreTemp/
 display-mode.txt
+performance-mode.txt
+game-processes.txt
 自检结果/
 work/
 *.ini

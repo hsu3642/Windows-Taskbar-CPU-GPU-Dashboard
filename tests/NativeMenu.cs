@@ -95,6 +95,17 @@ static class MenuTests {
                     bool found=false;
                     foreach(MenuItem item in root.MenuItems)if(item.Text.StartsWith("启用 CPU 温度"))found=true;
                     Check(found && root.MenuItems[1].Text.Contains("– –"),"missing sensors and setup menu");
+                    bool smart=false,disabled=false,games=false;
+                    foreach(MenuItem item in root.MenuItems){
+                        if(item.Text!="CPU 性能模式")continue;
+                        foreach(MenuItem option in item.MenuItems){
+                            if(option.Text=="智能性能模式")smart=!option.Checked;
+                            if(option.Text=="关闭并恢复原设置")disabled=option.Checked;
+                            if(option.Text=="指定游戏（0）")games=option.IsParent;
+                        }
+                    }
+                    Check(smart && disabled && games,"opt-in power controls and empty game list");
+                    Check(!File.Exists("performance-mode.txt") && !File.Exists("game-processes.txt"),"no power settings written on first launch");
                 }
                 prop.SetValue(bar,old);
             });

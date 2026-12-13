@@ -20,6 +20,6 @@ $icon=[Drawing.Icon]::FromHandle($bmp.GetHicon())
 $stream=[IO.File]::Create((Join-Path $PSScriptRoot 'meter.ico'))
 try{$icon.Save($stream)}finally{$stream.Dispose();$icon.Dispose();$bmp.Dispose()}
 $wpf=Join-Path (Split-Path $cc) 'WPF'
-& $cc /nologo /target:winexe /optimize+ /platform:x64 /codepage:65001 /win32manifest:app.manifest /win32icon:meter.ico /out:TaskbarTemps.exe /r:System.dll /r:System.Core.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.CSharp.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll "/lib:$wpf" /r:WindowsBase.dll /r:UIAutomationClient.dll /r:UIAutomationTypes.dll App.cs Taskbar.cs Temperature.cs LoginShortcut.cs Buttons.cs Placement.cs SensorSetup.cs
+& $cc /nologo /target:winexe /optimize+ /platform:x64 /codepage:65001 /win32manifest:app.manifest /win32icon:meter.ico /out:TaskbarTemps.exe /r:System.dll /r:System.Core.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.CSharp.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll "/lib:$wpf" /r:WindowsBase.dll /r:UIAutomationClient.dll /r:UIAutomationTypes.dll App.cs Taskbar.cs Temperature.cs LoginShortcut.cs Buttons.cs Placement.cs SensorSetup.cs SmartPower.cs
 if($LASTEXITCODE){throw 'compile error'}
 Get-Item -LiteralPath '.\TaskbarTemps.exe'|Select-Object FullName,Length

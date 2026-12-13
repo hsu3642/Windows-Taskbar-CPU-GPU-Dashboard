@@ -15,6 +15,7 @@ namespace TaskbarTemps {
         bool rotating;
         readonly NvidiaReader gpu=new NvidiaReader();
         readonly CpuUsageReader cpuUsage=new CpuUsageReader();
+        readonly SmartPower power=new SmartPower();
         readonly EventWaitHandle quit;
         static readonly string[] displayNames={"温度","占用率","核心频率"};
         static readonly string cpuModel=ReadCpuModel();
@@ -136,7 +137,7 @@ namespace TaskbarTemps {
         }
         void ReadSensors() {
             var sample=new Values();
-            sample.CpuUsage=cpuUsage.Read();
+            sample.CpuUsage=power.Usage>=0?power.Usage:cpuUsage.Read();
             CpuReader.Read(sample);
             gpu.Read(sample);
             if(sample.Cores>0 && selectedCore>=sample.Cores)selectedCore=-1;
@@ -156,12 +157,13 @@ namespace TaskbarTemps {
             bool draw=mode=="visible";
             bool changed=lastCompact!=compact || lastScale!=scale || bounds!=rect || layout!=mode;
             bool restore=draw && (!shown || !Taskbar.IsWindowVisible(Handle));
-            string key=display+"/"+v.Reading(display,true,selectedCore)+"/"+v.Reading(display,false,selectedCore)+"/"+light;
+            string key=display+"/"+v.Reading(display,true,selectedCore)+"/"+v.Reading(display,false,selectedCore)+"/"+light+"/"+power.Current;
             if(changed || restore || key!=last || dirty){
                 Text="任务栏温度 · "+v+" · "+displayNames[(int)display]+
                     (display==DisplayMode.Frequency && selectedCore>=0 ? " #"+selectedCore+" "+v.GetCpuMHz(selectedCore)+" MHz" : "")+
                     (rotating?" · 轮播":"")+
-                    " · "+mode+" "+rect.ToString()+(compact?" compact":"");
+                    " · "+mode+" "+rect.ToString()+(compact?" compact":"")+
+                    (power.Current>=0?" · EPP "+power.Current:"");
                 if(draw){
                     using(var bmp=Meter.Paint(v,scale,compact,light,display,selectedCore,rotating))Taskbar.Draw(Handle,rect,bmp);
                 }
@@ -250,6 +252,7 @@ namespace TaskbarTemps {
             items.Add("简洁模式",delegate{userCompact=!userCompact;}).Checked=userCompact;
             items.Add(new LoginShortcut(Environment.GetFolderPath(Environment.SpecialFolder.Startup),
                                         Application.ExecutablePath).CreateItem());
+            power.AddMenu(items);
             var rate=items.Add("刷新间隔");
             foreach(int n in new [] {1,2,5}) {
                 int sec=n;
@@ -320,6 +323,7 @@ namespace TaskbarTemps {
             if(disposing){
                 tick.Dispose();
                 rotationTimer.Dispose();
+                power.Dispose();
                 gpu.Dispose();
                 if(fallback!=null){var icon=fallback.Icon;fallback.Visible=false;fallback.Dispose();icon.Dispose();}
                 if(hosting!=null)hosting.Dispose();
