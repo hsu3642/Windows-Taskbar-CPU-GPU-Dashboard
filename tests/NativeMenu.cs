@@ -68,6 +68,10 @@ static class MenuTests {
     }
     [DllImport("user32.dll")]static extern bool MoveWindow(IntPtr hwnd,int x,int y,int w,int h,bool redraw);
     static IntPtr tray;
+    static Menu.MenuItemCollection FindClocks(ContextMenu root){
+        foreach(MenuItem item in root.MenuItems)if(item.Text=="CPU 核心")return item.MenuItems;
+        throw new Exception("Missing CPU clock menu");
+    }
     static void Inspect(){
         try{
             Check(SetThreadDesktop(desk),"observer on test desktop");
@@ -106,6 +110,31 @@ static class MenuTests {
                     }
                     Check(smart && disabled && games,"opt-in power controls and empty game list");
                     Check(!File.Exists("performance-mode.txt") && !File.Exists("game-processes.txt"),"no power settings written on first launch");
+                }
+                // Use a synthetic sample so these checks work on single-class CPUs too.
+                var flags=BindingFlags.NonPublic|BindingFlags.Instance;
+                var build=owner.GetMethod("BuildMenu",flags);
+                using(var root=new ContextMenu()){
+                    build.Invoke(bar,new object[]{root});
+                    var clocks=FindClocks(root);
+                    Check(!clocks[1].Enabled && !clocks[2].Enabled,"missing clock sources disabled");
+                }
+                blank.GetType().GetField("EfficiencyMHz").SetValue(blank,1250);
+                blank.GetType().GetField("PerformanceMHz").SetValue(blank,3500);
+                blank.GetType().GetField("SharedPerformance").SetValue(blank,true);
+                using(var root=new ContextMenu()){
+                    build.Invoke(bar,new object[]{root});
+                    var clocks=FindClocks(root);
+                    Check(clocks[1].Text.Contains("能效核平均有效频率") && clocks[1].Text.Contains("≈ 1.25 GHz"),"estimated E-core clock");
+                    Check(clocks[2].Text.Contains("性能核平均有效频率") && clocks[2].Text.Contains("3.50 GHz") && !clocks[2].Text.Contains("≈"),"shared P-core clock");
+                    foreach(int index in new[]{1,2}){
+                        clocks[index].PerformClick();
+                        int expected=-1-index;
+                        Check(Mode()=="Frequency" && File.ReadAllLines(cfg)[1]==expected.ToString(),"select and save clock "+expected);
+                        owner.GetField("selectedCore",flags).SetValue(bar,-1);
+                        owner.GetMethod("LoadDisplay",flags).Invoke(bar,null);
+                        Check((int)Field("selectedCore")==expected,"reload clock "+expected);
+                    }
                 }
                 prop.SetValue(bar,old);
             });

@@ -15,6 +15,7 @@ namespace TaskbarTemps {
         bool rotating;
         readonly NvidiaReader gpu=new NvidiaReader();
         readonly CpuUsageReader cpuUsage=new CpuUsageReader();
+        readonly EffectiveClock clock=new EffectiveClock();
         readonly SmartPower power=new SmartPower();
         readonly EventWaitHandle quit;
         static readonly string[] displayNames={"温度","占用率","核心频率"};
@@ -74,7 +75,7 @@ namespace TaskbarTemps {
                 var fields=File.ReadAllLines(preferenceFile);
                 int index,core;
                 if(fields.Length>=2 && int.TryParse(fields[0],out index) && index>=0 && index<displayNames.Length
-                    && int.TryParse(fields[1],out core) && core>=-1 && core<256){
+                    && int.TryParse(fields[1],out core) && core>=Values.PerformanceAverage && core<256){
                     display=(DisplayMode)index;selectedCore=core;
                     rotating=fields.Length>=3 && fields[2]=="1";
                 }
@@ -138,6 +139,7 @@ namespace TaskbarTemps {
         void ReadSensors() {
             var sample=new Values();
             sample.CpuUsage=power.Usage>=0?power.Usage:cpuUsage.Read();
+            clock.Read(sample);
             CpuReader.Read(sample);
             gpu.Read(sample);
             if(sample.Cores>0 && selectedCore>=sample.Cores)selectedCore=-1;
@@ -160,7 +162,7 @@ namespace TaskbarTemps {
             string key=display+"/"+v.Reading(display,true,selectedCore)+"/"+v.Reading(display,false,selectedCore)+"/"+light+"/"+power.Current;
             if(changed || restore || key!=last || dirty){
                 Text="任务栏温度 · "+v+" · "+displayNames[(int)display]+
-                    (display==DisplayMode.Frequency && selectedCore>=0 ? " #"+selectedCore+" "+v.GetCpuMHz(selectedCore)+" MHz" : "")+
+                    (display==DisplayMode.Frequency ? FrequencyDetail() : "")+
                     (rotating?" · 轮播":"")+
                     " · "+mode+" "+rect.ToString()+(compact?" compact":"")+
                     (power.Current>=0?" · EPP "+power.Current:"");
@@ -201,6 +203,23 @@ namespace TaskbarTemps {
         [DllImport("user32.dll")] static extern int TrackPopupMenuEx(IntPtr menu,uint flags,int x,int y,IntPtr owner,IntPtr parameters);
         [DllImport("user32.dll")] static extern int GetMenuItemID(IntPtr menu,int index);
 
+        static string SourceName(int core){
+            if(core==Values.EfficiencyAverage)return "能效核平均有效频率";
+            if(core==Values.PerformanceAverage)return "性能核平均有效频率";
+            return core==-1 ? "当前最高" : "核心 "+core;
+        }
+        string FrequencyDetail(){
+            int mhz=v.GetCpuMHz(selectedCore);
+            return " · "+SourceName(selectedCore)+" "+(mhz<0 ? "– –" : (v.Estimated(selectedCore)?"≈":"")+mhz+" MHz");
+        }
+        void AddClockSource(MenuItem parent,int core){
+            int mhz=v.GetCpuMHz(core);
+            string label=SourceName(core)+"\t"+(mhz>=0 && v.Estimated(core)?"≈ ":"")+Values.Format(DisplayMode.Frequency,mhz);
+            var item=parent.MenuItems.Add(label,delegate {SelectDisplay(DisplayMode.Frequency,core);});
+            item.RadioCheck=true;
+            item.Checked=selectedCore==core;
+            item.Enabled=mhz>=0;
+        }
         void AddDisplayMenu(Menu.MenuItemCollection items){
             var modes=items.Add("显示模式");
             for(int i=0;i<displayNames.Length;i++) {
@@ -213,19 +232,12 @@ namespace TaskbarTemps {
                 rotating=!rotating;
                 SelectDisplay(display,selectedCore);
             }).Checked=rotating;
-            if(display!=DisplayMode.Frequency || v.CoreMHz.Length==0)return;
             var cores=items.Add("CPU 核心");
-            var highest=cores.MenuItems.Add("当前最高",delegate {SelectDisplay(DisplayMode.Frequency,-1);});
-            highest.RadioCheck=true;
-            highest.Checked=selectedCore<0;
-            cores.MenuItems.Add("-");
-            for(int i=0;i<v.CoreMHz.Length;i++){
-                int core=i;
-                string text="核心 "+i+"\t"+Values.Format(DisplayMode.Frequency,v.CoreMHz[i]);
-                var item=cores.MenuItems.Add(text,delegate {SelectDisplay(DisplayMode.Frequency,core);});
-                item.RadioCheck=true;
-                item.Checked=core==selectedCore;
-            }
+            AddClockSource(cores,-1);
+            AddClockSource(cores,Values.EfficiencyAverage);
+            AddClockSource(cores,Values.PerformanceAverage);
+            if(v.CoreMHz.Length>0)cores.MenuItems.Add("-");
+            for(int i=0;i<v.CoreMHz.Length;i++)AddClockSource(cores,i);
         }
         static string ReadCpuModel(){
             // The model is available even before Core Temp starts.
@@ -323,6 +335,7 @@ namespace TaskbarTemps {
             if(disposing){
                 tick.Dispose();
                 rotationTimer.Dispose();
+                clock.Dispose();
                 power.Dispose();
                 gpu.Dispose();
                 if(fallback!=null){var icon=fallback.Icon;fallback.Visible=false;fallback.Dispose();icon.Dispose();}

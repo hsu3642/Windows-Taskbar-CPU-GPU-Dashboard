@@ -16,9 +16,17 @@ namespace TaskbarTemps {
         public int CpuUsage = -1, GpuUsage = -1, GpuMHz = -1;
         public int[] CoreMHz = new int[0];
         public int HighestMHz = -1;
+        public const int EfficiencyAverage=-2, PerformanceAverage=-3;
+        public int EfficiencyMHz=-1, PerformanceMHz=-1;
+        public bool SharedEfficiency,SharedPerformance;
+        public bool Estimated(int core){
+            return (core==EfficiencyAverage && !SharedEfficiency) || (core==PerformanceAverage && !SharedPerformance);
+        }
         public string CpuName = "", GpuName = "";
         public int GetCpuMHz(int core) {
-            if(core<0)return HighestMHz;
+            if(core==EfficiencyAverage)return EfficiencyMHz;
+            if(core==PerformanceAverage)return PerformanceMHz;
+            if(core<0)return core==-1 ? HighestMHz : -1;
             return core<CoreMHz.Length ? CoreMHz[core] : -1;
         }
         public int Reading(DisplayMode mode,bool cpu,int core) {

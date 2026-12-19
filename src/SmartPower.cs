@@ -47,7 +47,7 @@ namespace TaskbarTemps {
         long last;
         bool haveSample;
 
-        internal ProcessorLoad(){
+        internal static bool[] PerformanceMask(){
             int length;
             GetSystemCpuSetInformation(null,0,out length,IntPtr.Zero,0);
             if(length<=0)throw new NotSupportedException("无法识别核心类型");
@@ -69,8 +69,11 @@ namespace TaskbarTemps {
                 i+=size;
             }
             if(count!=classes.Length || high==low)throw new NotSupportedException("未识别到性能核分组");
-            performance=Array.ConvertAll(classes,c=>c==high);
-            before=new Times[count];now=new Times[count];
+            return Array.ConvertAll(classes,c=>c==high);
+        }
+        internal ProcessorLoad(){
+            performance=PerformanceMask();
+            before=new Times[performance.Length];now=new Times[performance.Length];
         }
         internal int PerformanceThreads {get{return Array.FindAll(performance,x=>x).Length;}}
         internal long Read(out double total,out double peak) {
